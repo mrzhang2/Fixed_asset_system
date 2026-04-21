@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}维保管理{% endblock %}
+{% block page_title %}<i class="bi bi-wrench-adjustable text-warning"></i> 维保管理{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body">
+        <div class="d-flex justify-content-end mb-3">
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createModal">
+                <i class="bi bi-plus-lg"></i> 新增维保
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead><tr><th>资产</th><th>维保类型</th><th>描述</th><th>费用</th><th>开始日期</th><th>结束日期</th><th>维修商</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody>
+                {% for mt in pagination.items %}
+                    <tr>
+                        <td>{{ mt.asset.code if mt.asset else '-' }}<br><small class="text-muted">{{ mt.asset.name if mt.asset else '' }}</small></td>
+                        <td>{{ mt.maint_type }}</td>
+                        <td style="max-width:200px;">{{ mt.desc[:50] }}...</td>
+                        <td>¥{{ "%.2f"|format(mt.cost or 0) }}</td>
+                        <td>{{ mt.start_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ mt.end_date.strftime('%Y-%m-%d') if mt.end_date else '-' }}</td>
+                        <td>{{ mt.provider or '-' }}</td>
+                        <td>
+                            {% set st = {'scheduled':'info','in_progress':'warning','completed':'success','cancelled':'secondary'} %}
+                            {% set txt = {'scheduled':'计划中','in_progress':'进行中','completed':'已完成','cancelled':'已取消'} %}
+                            <span class="badge bg-{{ st.get(mt.status,'secondary') }}">{{ txt.get(mt.status,mt.status) }}</span>
+                        </td>
+                        <td>
+                            {% if mt.status != 'completed' and current_user.can('maintenance_create') %}
+                            <form method="post" action="{{ url_for('maintenance_complete', mt_id=mt.id) }}" class="d-inline">
+                                <button class="btn btn-success btn-sm" onclick="return confirm('确认完成？')">完成</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pagination.pages > 1 %}<div class="d-flex justify-content-center mt-3">{{ pagination.links }}</div>{% endif %}
+    </div>
+</div>
+
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('maintenance_create') }}">
+                <div class="modal-header"><h5 class="modal-title"><i class="bi bi-wrench"></i> 新增维保</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">资产 <span class="text-danger">*</span></label>
+                        <select name="asset_id" class="form-select" required><option value="">选择资产</option>
+                        {% for a in assets %}<option value="{{ a.id }}">{{ a.code }} - {{ a.name }}</option>{% endfor %}</select>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">维保类型 <span class="text-danger">*</span></label>
+                            <select name="maint_type" class="form-select" required>
+                                <option value="repair">维修</option><option value="inspection">巡检</option>
+                                <option value="calibration">校准</option><option value="insurance">保险</option>
+                            </select>
+                        </div>
+                        <div class="col-6"><label class="form-label">费用</label><input type="number" step="0.01" name="cost" class="form-control" value="0"></div>
+                        <div class="col-6"><label class="form-label">开始日期 <span class="text-danger">*</span></label><input type="date" name="start_date" class="form-control" required value="{{ today }}"></div>
+                        <div class="col-6"><label class="form-label">结束日期</label><input type="date" name="end_date" class="form-control"></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label">维修商</label><input type="text" name="provider" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label">描述 <span class="text-danger">*</span></label><textarea name="desc" class="form-control" rows="3" required></textarea></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">提交</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

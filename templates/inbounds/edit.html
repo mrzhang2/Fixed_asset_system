@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}新增入库单{% endblock %}
+{% block page_title %}<i class="bi bi-box-arrow-in-down text-success"></i> 新增入库单{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body" style="padding:24px 32px;">
+        <form method="post">
+            <h6 class="text-muted mb-3" style="font-size:13px;">入库单信息</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">入库日期 <span class="text-danger">*</span></label>
+                    <input type="date" name="inbound_date" class="form-control" required value="{{ today }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">关联申购单</label>
+                    <select name="purchase_req_id" class="form-select">
+                        <option value="">无</option>
+                        {% for pr in purchase_requests %}
+                        <option value="{{ pr.id }}">{{ pr.req_no }} - {{ pr.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">仓库</label>
+                    <input type="text" name="warehouse" class="form-control" value="总部仓库">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">发票号</label>
+                    <input type="text" name="invoice_no" class="form-control">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">发票金额</label>
+                    <input type="number" step="0.01" name="invoice_amount" class="form-control" value="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">供应商</label>
+                    <select name="supplier_id" class="form-select">
+                        <option value="">请选择</option>
+                        {% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">备注</label>
+                    <textarea name="remark" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+
+            <h6 class="text-muted mb-3" style="font-size:13px;">入库明细（可多行）</h6>
+            <div id="items_container">
+                <div class="item-row row g-3 mb-2 pb-2" style="border-bottom:1px dashed #eee;">
+                    <div class="col-md-4"><input type="text" name="asset_name" class="form-control" placeholder="资产名称 *" required></div>
+                    <div class="col-md-3"><select name="cat_id" class="form-select"><option value="">分类</option>{% for c in categories %}<option value="{{ c.id }}">{{ c.code }} {{ c.name }}</option>{% endfor %}</select></div>
+                    <div class="col-md-2"><input type="text" name="spec_model" class="form-control" placeholder="规格型号"></div>
+                    <div class="col-md-2"><input type="number" step="0.01" name="unit_price" class="form-control" placeholder="单价"></div>
+                    <div class="col-md-1"><input type="text" name="unit" class="form-control" placeholder="单位" value="台"></div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="addItemRow()"><i class="bi bi-plus"></i> 添加明细行</button>
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-lg"></i> 确认入库</button>
+                <a href="{{ url_for('inbound_list') }}" class="btn btn-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function addItemRow() {
+    const container = document.getElementById('items_container');
+    const row = document.createElement('div');
+    row.className = 'item-row row g-3 mb-2 pb-2';
+    row.style.borderBottom = '1px dashed #eee';
+    row.innerHTML = container.firstElementChild.innerHTML;
+    container.appendChild(row);
+}
+</script>
+{% endblock %}

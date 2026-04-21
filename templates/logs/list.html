@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}操作日志{% endblock %}
+{% block page_title %}<i class="bi bi-clock-history text-secondary"></i> 操作日志{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body">
+        <form method="get" class="row g-3 mb-3">
+            <div class="col-md-3">
+                <select name="action" class="form-select form-select-sm">
+                    <option value="">全部操作</option>
+                    {% for a in ['create','update','delete','login','logout','transfer','inbound','maintenance','dispose'] %}
+                    <option value="{{ a }}" {% if action==a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3"><button type="submit" class="btn btn-sm btn-primary">筛选</button></div>
+        </form>
+        <div class="table-responsive">
+            <table class="table mb-0" style="font-size:13px;">
+                <thead><tr><th>时间</th><th>用户</th><th>操作</th><th>资产编号</th><th>详情</th><th>IP地址</th></tr></thead>
+                <tbody>
+                {% for log in pagination.items %}
+                <tr>
+                    <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td>{{ log.user.realname if log.user else '-' }}</td>
+                    <td><span class="badge bg-secondary">{{ log.action }}</span></td>
+                    <td>{{ log.asset.code if log.asset else '-' }}</td>
+                    <td style="max-width:200px;" class="text-truncate">{{ log.detail or '' }}</td>
+                    <td class="text-muted">{{ log.ip_address or '-' }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pagination.pages > 1 %}<div class="d-flex justify-content-center mt-3">{{ pagination.links }}</div>{% endif %}
+    </div>
+</div>
+{% endblock %}

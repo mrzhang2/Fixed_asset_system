@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}登录 - 固定资产管理系统{% endblock %}
+{% block extra_css %}
+<style>
+body { background: linear-gradient(135deg, #1e3a5f 0%, #2d6a9f 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.login-card { background: #fff; border-radius: 16px; padding: 40px; width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.login-card .logo { text-align: center; margin-bottom: 30px; }
+.login-card .logo i { font-size: 48px; color: #1e3a5f; }
+.login-card .logo h3 { font-weight: 700; color: #1e3a5f; margin-top: 10px; font-size: 20px; }
+.login-card .form-control { border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+.login-card .btn-login { background: #1e3a5f; color: #fff; border-radius: 8px; padding: 10px; font-size: 15px; font-weight: 600; }
+.login-card .btn-login:hover { background: #2d6a9f; }
+.login-card .bottom-text { text-align: center; margin-top: 20px; font-size: 12px; color: #888; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="login-card">
+    <div class="logo">
+        <i class="bi bi-box-seam"></i>
+        <h3>固定资产管理系统</h3>
+        <p class="text-muted" style="font-size:13px;">Fixed Asset Management System</p>
+    </div>
+    <form method="post">
+        <div class="mb-3">
+            <label class="form-label">用户名</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                <input type="text" name="username" class="form-control" placeholder="请输入用户名" required autofocus>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">密码</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                <input type="password" name="password" class="form-control" placeholder="请输入密码" required>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-login w-100">
+            <i class="bi bi-box-arrow-in-right"></i> 登 录
+        </button>
+    </form>
+    <div class="bottom-text mt-3">
+        默认账号：admin / 123456
+    </div>
+</div>
+{% endblock %}

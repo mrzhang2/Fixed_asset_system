@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}资产盘点{% endblock %}
+{% block page_title %}<i class="bi bi-clipboard-check text-primary"></i> 资产盘点{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body">
+        <div class="d-flex justify-content-end mb-3">
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createModal">
+                <i class="bi bi-plus-lg"></i> 新建盘点
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead><tr><th>计划编号</th><th>盘点名称</th><th>部门</th><th>开始日期</th><th>结束日期</th><th>状态</th><th>创建人</th><th>操作</th></tr></thead>
+                <tbody>
+                {% for inv in pagination.items %}
+                    <tr>
+                        <td class="fw-bold">{{ inv.plan_no }}</td>
+                        <td>{{ inv.name }}</td>
+                        <td>{{ inv.department.name if inv.department else '全部' }}</td>
+                        <td>{{ inv.start_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ inv.end_date.strftime('%Y-%m-%d') if inv.end_date else '-' }}</td>
+                        <td>
+                            {% set st = {'active':'info','completed':'success','cancelled':'secondary'} %}
+                            {% set txt = {'active':'进行中','completed':'已完成','cancelled':'已取消'} %}
+                            <span class="badge bg-{{ st.get(inv.status,'secondary') }}">{{ txt.get(inv.status,inv.status) }}</span>
+                        </td>
+                        <td>{{ inv.creator.realname if inv.creator else '-' }}</td>
+                        <td><a href="{{ url_for('inventory_detail', inv_id=inv.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pagination.pages > 1 %}<div class="d-flex justify-content-center mt-3">{{ pagination.links }}</div>{% endif %}
+    </div>
+</div>
+
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('inventory_create') }}">
+                <div class="modal-header"><h5 class="modal-title"><i class="bi bi-clipboard-check"></i> 新建盘点计划</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">盘点名称 <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label">盘点部门</label>
+                        <select name="dept_id" class="form-select"><option value="">全部部门</option>
+                        {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6"><label class="form-label">开始日期 <span class="text-danger">*</span></label><input type="date" name="start_date" class="form-control" required></div>
+                        <div class="col-6"><label class="form-label">结束日期</label><input type="date" name="end_date" class="form-control"></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-primary">创建</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

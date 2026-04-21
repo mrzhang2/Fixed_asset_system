@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}资产入库{% endblock %}
+{% block page_title %}<i class="bi bi-box-arrow-in-down text-success"></i> 资产入库{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body">
+        <div class="d-flex justify-content-end mb-3">
+            {% if current_user.can('inbound_create') %}
+            <a href="{{ url_for('inbound_create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> 新增入库单</a>
+            {% endif %}
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead><tr><th>入库单号</th><th>入库日期</th><th>关联申购</th><th>发票号</th><th>发票金额</th><th>仓库</th><th>经手人</th><th>创建时间</th><th>操作</th></tr></thead>
+                <tbody>
+                {% for ib in pagination.items %}
+                    <tr>
+                        <td class="text-primary fw-bold">{{ ib.inbound_no }}</td>
+                        <td>{{ ib.inbound_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ ib.purchase_req.req_no if ib.purchase_req else '-' }}</td>
+                        <td>{{ ib.invoice_no or '-' }}</td>
+                        <td>¥{{ "%.2f"|format(ib.invoice_amount or 0) }}</td>
+                        <td>{{ ib.warehouse or '-' }}</td>
+                        <td>{{ ib.handler.realname if ib.handler else '-' }}</td>
+                        <td>{{ ib.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td><a href="#" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pagination.pages > 1 %}<div class="d-flex justify-content-center mt-3">{{ pagination.links }}</div>{% endif %}
+    </div>
+</div>
+{% endblock %}

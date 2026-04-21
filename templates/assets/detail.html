@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}{{ asset.code }} - 资产详情{% endblock %}
+{% block page_title %}<i class="bi bi-tags text-primary"></i> 资产详情{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <!-- 左侧：资产信息 -->
+    <div class="col-lg-8">
+        <div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+            <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center" style="padding:16px 20px 8px;">
+                <strong style="font-size:15px;">基本信息</strong>
+                <div>
+                    <a href="{{ url_for('asset_edit', asset_id=asset.id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                    <a href="{{ url_for('asset_qr', asset_id=asset.id) }}" class="btn btn-sm btn-outline-info" target="_blank">
+                        <i class="bi bi-qr-code"></i> 二维码
+                    </a>
+                </div>
+            </div>
+            <div class="card-body" style="padding:8px 20px 20px;">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">资产编号</label>
+                        <div class="fw-bold" style="font-size:15px;">{{ asset.code }}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">资产名称</label>
+                        <div style="font-size:15px;">{{ asset.name }}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">资产分类</label>
+                        <div>{{ asset.category.name if asset.category else '-' }}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">规格型号</label>
+                        <div>{{ asset.spec_model or '-' }}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">购置日期</label>
+                        <div>{{ asset.purchase_date.strftime('%Y-%m-%d') if asset.purchase_date else '-' }}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">保修期</label>
+                        <div>{{ asset.warranty_months }} 个月</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">采购价格</label>
+                        <div class="text-primary fw-bold">¥{{ "%.2f"|format(asset.purchase_price or 0) }}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">当前状态</label>
+                        <div>
+                            {% set status_cls = {'stored':'secondary','in_use':'success','maintenance':'warning','scrapped':'danger'} %}
+                            {% set status_txt = {'stored':'闲置','in_use':'使用中','maintenance':'维保中','scrapped':'已报废'} %}
+                            <span class="badge bg-{{ status_cls.get(asset.status,'secondary') }}">{{ status_txt.get(asset.status, asset.status) }}</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">使用部门</label>
+                        <div>{{ asset.dept.name if asset.dept else '-' }}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">保管人</label>
+                        <div>{{ asset.custodian.realname if asset.custodian else '-' }}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">存放地点</label>
+                        <div>{{ asset.location or '-' }}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted" style="font-size:12px;">供应商</label>
+                        <div>{{ asset.supplier.name if asset.supplier else '-' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 折旧信息 -->
+        <div class="card mt-4" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+            <div class="card-header bg-white border-0" style="padding:16px 20px 8px;">
+                <strong style="font-size:15px;"><i class="bi bi-graph-down-arrow text-success"></i> 折旧信息</strong>
+            </div>
+            <div class="card-body" style="padding:8px 20px 20px;">
+                <div class="row text-center">
+                    <div class="col-3">
+                        <div class="text-muted" style="font-size:12px;">原值</div>
+                        <div class="fw-bold text-primary">¥{{ "%.2f"|format(asset.original_value or 0) }}</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-muted" style="font-size:12px;">累计折旧</div>
+                        <div class="fw-bold text-warning">¥{{ "%.2f"|format(asset.accumulated_depr or 0) }}</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-muted" style="font-size:12px;">净值</div>
+                        <div class="fw-bold text-success">¥{{ "%.2f"|format(asset.net_value or 0) }}</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-muted" style="font-size:12px;">折旧状态</div>
+                        <div class="fw-bold">{{ asset.depr_status }}</div>
+                    </div>
+                </div>
+                <div class="progress mt-3" style="height:8px;">
+                    <div class="progress-bar bg-warning" role="progressbar"
+                         style="width: {{ '%.1f'|format((asset.accumulated_depr or 0) / (asset.original_value or 1) * 100) }}%">
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between mt-1" style="font-size:11px;color:#888;">
+                    <span>已折旧 {{ '%.1f'|format((asset.accumulated_depr or 0) / (asset.original_value or 1) * 100) }}%</span>
+                    <span>残值 ¥{{ "%.2f"|format(asset.salvage_value or 0) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 照片 -->
+        {% if asset.photo_path %}
+        <div class="card mt-4" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+            <div class="card-header bg-white border-0" style="padding:16px 20px 8px;">
+                <strong style="font-size:15px;"><i class="bi bi-image text-info"></i> 资产照片</strong>
+            </div>
+            <div class="card-body" style="padding:8px 20px 20px;text-align:center;">
+                <img src="{{ url_for('static', filename='uploads/' + asset.photo_path) }}" style="max-height:300px;border-radius:8px;border:1px solid #eee;">
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 右侧：操作日志 -->
+    <div class="col-lg-4">
+        <div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+            <div class="card-header bg-white border-0" style="padding:16px 20px 8px;">
+                <strong style="font-size:15px;"><i class="bi bi-clock-history text-secondary"></i> 操作日志</strong>
+            </div>
+            <div class="card-body" style="padding:0 20px 16px;">
+                {% for log in logs %}
+                <div class="d-flex align-items-start mb-3 pb-2" style="border-bottom:1px solid #f1f3f5;">
+                    <div style="width:32px;height:32px;background:#e8f0fe;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <i class="bi bi-person" style="font-size:14px;color:#1e3a5f;"></i>
+                    </div>
+                    <div class="ms-2" style="flex:1;">
+                        <div style="font-size:12px;font-weight:600;">{{ log.action|upper }}</div>
+                        <div style="font-size:12px;color:#555;">{{ log.detail or '' }}</div>
+                        <div class="text-muted" style="font-size:11px;">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted text-center" style="padding:20px;font-size:13px;">暂无记录</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 快速操作 -->
+        <div class="card mt-4" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+            <div class="card-header bg-white border-0" style="padding:16px 20px 8px;">
+                <strong style="font-size:15px;">快捷操作</strong>
+            </div>
+            <div class="card-body" style="padding:8px 20px 16px;">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('allocation_list') }}?asset_id={{ asset.id }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-arrows-move"></i> 发起调拨
+                    </a>
+                    <a href="{{ url_for('maintenance_list') }}?asset_id={{ asset.id }}" class="btn btn-sm btn-outline-warning">
+                        <i class="bi bi-wrench"></i> 维保记录
+                    </a>
+                    <a href="{{ url_for('disposal_list') }}?asset_id={{ asset.id }}" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash3"></i> 申请报废
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}资产台账{% endblock %}
+{% block page_title %}<i class="bi bi-tags text-primary"></i> 资产台账{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body">
+        <!-- 搜索筛选 -->
+        <form method="get" class="row g-3 mb-3">
+            <div class="col-md-3">
+                <input type="text" name="keyword" class="form-control" placeholder="资产编号 / 名称 / 序列号" value="{{ keyword }}">
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">全部状态</option>
+                    <option value="stored" {% if status=='stored' %}selected{% endif %}>闲置</option>
+                    <option value="in_use" {% if status=='in_use' %}selected{% endif %}>使用中</option>
+                    <option value="maintenance" {% if status=='maintenance' %}selected{% endif %}>维保中</option>
+                    <option value="scrapped" {% if status=='scrapped' %}selected{% endif %}>已报废</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="category_id" class="form-select">
+                    <option value="">全部分类</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" {% if cat_id==c.id %}selected{% endif %}>{{ c.code }} {{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="dept_id" class="form-select">
+                    <option value="">全部部门</option>
+                    {% for d in departments %}
+                    <option value="{{ d.id }}" {% if dept_id==d.id %}selected{% endif %}>{{ d.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> 查询</button>
+                <a href="{{ url_for('asset_list') }}" class="btn btn-secondary btn-sm"><i class="bi bi-arrow-clockwise"></i> 重置</a>
+                {% if current_user.can('asset_export') %}
+                <a href="{{ url_for('asset_export') }}" class="btn btn-success btn-sm"><i class="bi bi-download"></i> 导出</a>
+                {% endif %}
+                {% if current_user.can('asset_create') %}
+                <a href="{{ url_for('asset_create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> 新增</a>
+                {% endif %}
+            </div>
+        </form>
+
+        <!-- 表格 -->
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>资产编号</th>
+                        <th>资产名称</th>
+                        <th>分类</th>
+                        <th>规格型号</th>
+                        <th>原值</th>
+                        <th>累计折旧</th>
+                        <th>净值</th>
+                        <th>使用部门</th>
+                        <th>状态</th>
+                        <th>购置日期</th>
+                        <th width="140">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for asset in pagination.items %}
+                    <tr>
+                        <td><a href="{{ url_for('asset_detail', asset_id=asset.id) }}" class="text-primary text-decoration-none">{{ asset.code }}</a></td>
+                        <td>{{ asset.name }}</td>
+                        <td><span class="text-muted" style="font-size:12px;">{{ asset.category.name if asset.category else '-' }}</span></td>
+                        <td>{{ asset.spec_model or '-' }}</td>
+                        <td class="text-end">¥{{ "%.2f"|format(asset.original_value or 0) }}</td>
+                        <td class="text-end">¥{{ "%.2f"|format(asset.accumulated_depr or 0) }}</td>
+                        <td class="text-end fw-bold">¥{{ "%.2f"|format(asset.net_value or 0) }}</td>
+                        <td>{{ asset.dept.name if asset.dept else '-' }}</td>
+                        <td>
+                            {% set status_cls = {'stored':'secondary','in_use':'success','maintenance':'warning','scrapped':'danger','transferred':'info'} %}
+                            {% set status_txt = {'stored':'闲置','in_use':'使用中','maintenance':'维保中','scrapped':'已报废','transferred':'已调出'} %}
+                            <span class="badge bg-{{ status_cls.get(asset.status,'secondary') }} badge-status">{{ status_txt.get(asset.status, asset.status) }}</span>
+                        </td>
+                        <td>{{ asset.purchase_date.strftime('%Y-%m-%d') if asset.purchase_date else '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('asset_detail', asset_id=asset.id) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye"></i></a>
+                            {% if current_user.can('asset_edit') %}
+                            <a href="{{ url_for('asset_edit', asset_id=asset.id) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></a>
+                            {% endif %}
+                            {% if current_user.can('asset_print') %}
+                            <a href="{{ url_for('asset_qr', asset_id=asset.id) }}" class="btn btn-outline-info btn-sm" target="_blank"><i class="bi bi-qr-code"></i></a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="11" class="text-center text-muted py-4">暂无资产数据</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 分页 -->
+        {% if pagination.pages > 1 %}
+        <div class="d-flex justify-content-center mt-3">
+            {{ pagination.links }}
+        </div>
+        {% endif %}
+        <div class="text-muted text-center mt-2" style="font-size:12px;">
+            共 {{ pagination.total }} 条记录，第 {{ pagination.page }} / {{ pagination.pages }} 页
+        </div>
+    </div>
+</div>
+{% endblock %}

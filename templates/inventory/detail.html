@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ inv.plan_no }} - 盘点详情{% endblock %}
+{% block page_title %}<i class="bi bi-clipboard-check text-primary"></i> 盘点详情{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body">
+        <div class="mb-3">
+            <a href="{{ url_for('inventory_list') }}" class="btn btn-sm btn-secondary"><i class="bi bi-arrow-left"></i> 返回列表</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead><tr><th>资产编号</th><th>资产名称</th><th>账面位置</th><th>实盘位置</th><th>保管人</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody>
+                {% for item in inv.items %}
+                    <tr>
+                        <td>{{ item.asset.code }}</td>
+                        <td>{{ item.asset.name }}</td>
+                        <td>{{ item.asset.location or '-' }}</td>
+                        <td>{{ item.actual_location or '-' }}</td>
+                        <td>{{ item.asset.custodian.realname if item.asset.custodian else '-' }}</td>
+                        <td>
+                            {% set st = {'unchecked':'secondary','ok':'success','missing':'danger','damaged':'warning'} %}
+                            {% set txt = {'unchecked':'未盘点','ok':'正常','missing':'盘亏','damaged':'损坏'} %}
+                            <span class="badge bg-{{ st.get(item.check_status,'secondary') }}">{{ txt.get(item.check_status, item.check_status) }}</span>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-success" onclick="checkItem({{ inv.id }}, {{ item.id }}, 'ok')">正常</button>
+                            <button class="btn btn-sm btn-danger" onclick="checkItem({{ inv.id }}, {{ item.id }}, 'missing')">盘亏</button>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function checkItem(invId, itemId, status) {
+    const remark = prompt('备注（可选）:', '');
+    await fetch(`/inventory/${invId}/check/${itemId}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: `check_status=${status}&remark=${encodeURIComponent(remark || '')}&actual_location=`
+    });
+    location.reload();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}供应商管理{% endblock %}
+{% block page_title %}<i class="bi bi-building text-primary"></i> 供应商管理{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createModal">
+        <i class="bi bi-plus-lg"></i> 新增供应商
+    </button>
+</div>
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body" style="padding:0;">
+        <table class="table mb-0">
+            <thead><tr><th>编码</th><th>名称</th><th>联系人</th><th>电话</th><th>邮箱</th><th>地址</th></tr></thead>
+            <tbody>
+            {% for s in suppliers %}
+            <tr>
+                <td class="fw-bold">{{ s.code or '-' }}</td>
+                <td>{{ s.name }}</td>
+                <td>{{ s.contact or '-' }}</td>
+                <td>{{ s.phone or '-' }}</td>
+                <td>{{ s.email or '-' }}</td>
+                <td>{{ s.address or '-' }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('supplier_create') }}">
+                <div class="modal-header"><h5 class="modal-title"><i class="bi bi-building"></i> 新增供应商</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-6"><label class="form-label">编码</label><input type="text" name="code" class="form-control"></div>
+                        <div class="col-6"><label class="form-label">名称 <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" required></div>
+                        <div class="col-6"><label class="form-label">联系人</label><input type="text" name="contact" class="form-control"></div>
+                        <div class="col-6"><label class="form-label">电话</label><input type="text" name="phone" class="form-control"></div>
+                        <div class="col-6"><label class="form-label">邮箱</label><input type="email" name="email" class="form-control"></div>
+                        <div class="col-6"><label class="form-label">开户行</label><input type="text" name="bank" class="form-control"></div>
+                        <div class="col-6"><label class="form-label">银行账号</label><input type="text" name="account" class="form-control"></div>
+                        <div class="col-12"><label class="form-label">地址</label><input type="text" name="address" class="form-control"></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-primary">保存</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

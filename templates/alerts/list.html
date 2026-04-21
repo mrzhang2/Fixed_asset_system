@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}预警中心{% endblock %}
+{% block page_title %}<i class="bi bi-bell text-danger"></i> 预警中心{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+    <div>
+        <a href="{{ url_for('alert_list') }}?resolved=0" class="btn btn-sm btn-outline-danger {% if resolved=='0' %}active{% endif %}">未处理</a>
+        <a href="{{ url_for('alert_list') }}?resolved=1" class="btn btn-sm btn-outline-secondary {% if resolved=='1' %}active{% endif %}">已处理</a>
+    </div>
+    <div>
+        {% if current_user.can('system_config') %}
+        <a href="{{ url_for('generate_alerts') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> 生成预警</a>
+        {% endif %}
+    </div>
+</div>
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body" style="padding:0;">
+        {% for alert in pagination.items %}
+        <div class="d-flex align-items-center p-3" style="border-bottom:1px solid #f1f3f5;">
+            <div style="width:36px;height:36px;background:#fce4ec;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:12px;">
+                <i class="bi bi-bell-fill text-danger" style="font-size:16px;"></i>
+            </div>
+            <div style="flex:1;">
+                <div style="font-size:14px;">{{ alert.alert_msg }}</div>
+                <div style="font-size:12px;color:#888;">{{ alert.asset.code if alert.asset else '' }} · {{ alert.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+            </div>
+            <div>
+                {% if not alert.is_resolved and current_user.can('alert_resolve') %}
+                <a href="{{ url_for('alert_resolve', alert_id=alert.id) }}" class="btn btn-sm btn-success">处理</a>
+                {% else %}
+                <span class="badge bg-secondary">已处理</span>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">暂无预警信息</div>
+        {% endfor %}
+    </div>
+    {% if pagination.pages > 1 %}<div class="d-flex justify-content-center mt-3 p-3">{{ pagination.links }}</div>{% endif %}
+</div>
+{% endblock %}

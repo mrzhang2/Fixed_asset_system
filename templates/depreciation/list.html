@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}折旧管理{% endblock %}
+{% block page_title %}<i class="bi bi-graph-down-arrow text-success"></i> 折旧管理{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+            <div class="card-header bg-white border-0" style="padding:16px 20px 8px;">
+                <strong>执行月度折旧</strong>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('run_depreciation') }}">
+                    <div class="mb-3">
+                        <label class="form-label">折旧期间（YYYY-MM）</label>
+                        <input type="month" name="period" class="form-control"
+                               value="{{ period or current_month }}">
+                    </div>
+                    <div class="alert alert-info" style="font-size:13px;">
+                        <i class="bi bi-info-circle"></i> 将计算所有在用资产的本月折旧额，<br>生成折旧记录并更新资产净值。
+                    </div>
+                    <button type="submit" class="btn btn-success w-100" onclick="return confirm('确认执行折旧计算？')">
+                        <i class="bi bi-calculator"></i> 执行折旧计算
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead><tr><th>资产编号</th><th>资产名称</th><th>期间</th><th>月折旧额</th><th>累计折旧</th><th>净值</th></tr></thead>
+                        <tbody>
+                        {% for r in pagination.items %}
+                            <tr>
+                                <td>{{ r.asset.code if r.asset else '-' }}</td>
+                                <td>{{ r.asset.name if r.asset else '-' }}</td>
+                                <td>{{ r.period }}</td>
+                                <td class="text-end text-warning">¥{{ "%.2f"|format(r.monthly_depr or 0) }}</td>
+                                <td class="text-end">¥{{ "%.2f"|format(r.accumulated_depr or 0) }}</td>
+                                <td class="text-end fw-bold">¥{{ "%.2f"|format(r.net_value or 0) }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if pagination.pages > 1 %}<div class="d-flex justify-content-center mt-3">{{ pagination.links }}</div>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

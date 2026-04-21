@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}采购申请{% endblock %}
+{% block page_title %}<i class="bi bi-cart-plus text-primary"></i> 采购申请{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <form method="get" class="d-flex gap-2">
+                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">全部状态</option>
+                    <option value="pending" {% if status=='pending' %}selected{% endif %}>待审批</option>
+                    <option value="approved" {% if status=='approved' %}selected{% endif %}>已通过</option>
+                    <option value="rejected" {% if status=='rejected' %}selected{% endif %}>已驳回</option>
+                </select>
+            </form>
+            {% if current_user.can('purchase_create') %}
+            <a href="{{ url_for('purchase_create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> 新增申购</a>
+            {% endif %}
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>单号</th><th>资产名称</th><th>分类</th><th>数量</th><th>预估价格</th>
+                        <th>申请人</th><th>申请部门</th><th>状态</th><th>申请时间</th><th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for pr in pagination.items %}
+                    <tr>
+                        <td>{{ pr.req_no }}</td>
+                        <td>{{ pr.name }}</td>
+                        <td>{{ pr.category.name if pr.category else '-' }}</td>
+                        <td>{{ pr.quantity }}</td>
+                        <td>¥{{ "%.2f"|format(pr.est_price or 0) }}</td>
+                        <td>{{ pr.requester.realname if pr.requester else '-' }}</td>
+                        <td>{{ pr.department.name if pr.department else '-' }}</td>
+                        <td>
+                            {% set st_cls = {'pending':'warning','approved':'success','rejected':'danger','closed':'secondary'} %}
+                            {% set st_txt = {'pending':'待审批','approved':'已通过','rejected':'已驳回','closed':'已关闭'} %}
+                            <span class="badge bg-{{ st_cls.get(pr.status,'secondary') }}">{{ st_txt.get(pr.status,pr.status) }}</span>
+                        </td>
+                        <td>{{ pr.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if pr.status == 'pending' and current_user.can('purchase_approve') %}
+                            <form method="post" action="{{ url_for('purchase_approve', pr_id=pr.id) }}" class="d-inline">
+                                <input type="hidden" name="action" value="approve">
+                                <button class="btn btn-success btn-sm" onclick="return confirm('确认通过？')">通过</button>
+                            </form>
+                            <form method="post" action="{{ url_for('purchase_approve', pr_id=pr.id) }}" class="d-inline">
+                                <input type="hidden" name="action" value="reject">
+                                <button class="btn btn-danger btn-sm" onclick="return confirm('确认驳回？')">驳回</button>
+                            </form>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pagination.pages > 1 %}<div class="d-flex justify-content-center mt-3">{{ pagination.links }}</div>{% endif %}
+    </div>
+</div>
+{% endblock %}

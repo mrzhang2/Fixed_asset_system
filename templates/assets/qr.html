@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ asset.code }} - 二维码{% endblock %}
+{% block page_title %}<i class="bi bi-qr-code text-info"></i> 资产二维码{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);max-width:600px;">
+    <div class="card-body text-center" style="padding:40px;">
+        <h4 class="mb-1">{{ asset.name }}</h4>
+        <p class="text-muted mb-4">{{ asset.code }}</p>
+        <img src="{{ url_for('static', filename='uploads/' + asset.qr_data) }}" style="border:4px solid #f1f3f5;border-radius:12px;max-width:300px;" class="mb-4">
+        <div class="row text-start">
+            <div class="col-6 mb-2"><strong>分类：</strong>{{ asset.category.name if asset.category else '-' }}</div>
+            <div class="col-6 mb-2"><strong>状态：</strong>{{ asset.status }}</div>
+            <div class="col-6 mb-2"><strong>部门：</strong>{{ asset.dept.name if asset.dept else '-' }}</div>
+            <div class="col-6 mb-2"><strong>净值：</strong>¥{{ "%.2f"|format(asset.net_value or 0) }}</div>
+        </div>
+        <div class="mt-4">
+            <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> 打印二维码</button>
+            <a href="{{ url_for('asset_detail', asset_id=asset.id) }}" class="btn btn-secondary">返回详情</a>
+        </div>
+    </div>
+</div>
+<style>@media print { .sidebar,.topbar,.btn,.no-print { display:none !important; } body { background:#fff !important; } }</style>
+{% endblock %}

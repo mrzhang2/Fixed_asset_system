@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}报废处置{% endblock %}
+{% block page_title %}<i class="bi bi-trash3 text-danger"></i> 报废处置{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body">
+        <div class="d-flex justify-content-end mb-3">
+            <button class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#createModal">
+                <i class="bi bi-plus-lg"></i> 新增处置
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead><tr><th>处置单号</th><th>资产</th><th>处置方式</th><th>账面净值</th><th>处置金额</th><th>申请人</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+                <tbody>
+                {% for dp in pagination.items %}
+                    <tr>
+                        <td class="fw-bold">{{ dp.disposal_no }}</td>
+                        <td>{{ dp.asset.code if dp.asset else '-' }}</td>
+                        <td>
+                            {% set dt = {'scrap':'报废','transfer':'转让','sell':'变卖','writeoff':'账务核销'} %}
+                            {{ dt.get(dp.disposal_type, dp.disposal_type) }}
+                        </td>
+                        <td>¥{{ "%.2f"|format(dp.net_value or 0) }}</td>
+                        <td>¥{{ "%.2f"|format(dp.disposal_amount or 0) }}</td>
+                        <td>{{ dp.applicant.realname if dp.applicant else '-' }}</td>
+                        <td>
+                            {% set st = {'pending':'warning','approved':'success','rejected':'danger','completed':'info'} %}
+                            {% set txt = {'pending':'待审批','approved':'已批准','rejected':'已驳回','completed':'已完成'} %}
+                            <span class="badge bg-{{ st.get(dp.status,'secondary') }}">{{ txt.get(dp.status,dp.status) }}</span>
+                        </td>
+                        <td>{{ dp.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if dp.status == 'pending' and current_user.can('disposal_approve') %}
+                            <form method="post" action="{{ url_for('disposal_approve', dp_id=dp.id) }}" class="d-inline">
+                                <input type="hidden" name="action" value="approve">
+                                <button class="btn btn-success btn-sm" onclick="return confirm('确认批准处置？')">批准</button>
+                            </form>
+                            <form method="post" action="{{ url_for('disposal_approve', dp_id=dp.id) }}" class="d-inline">
+                                <input type="hidden" name="action" value="reject">
+                                <button class="btn btn-danger btn-sm">驳回</button>
+                            </form>
+                            {% else %}<span class="text-muted">-</span>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pagination.pages > 1 %}<div class="d-flex justify-content-center mt-3">{{ pagination.links }}</div>{% endif %}
+    </div>
+</div>
+
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('disposal_create') }}">
+                <div class="modal-header"><h5 class="modal-title text-danger"><i class="bi bi-trash3"></i> 申请处置</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">资产 <span class="text-danger">*</span></label>
+                        <select name="asset_id" class="form-select" required><option value="">选择资产</option>
+                        {% for a in assets %}<option value="{{ a.id }}">{{ a.code }} - {{ a.name }}（净值：¥{{ "%.2f"|format(a.net_value or 0) }}）</option>{% endfor %}</select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">处置方式 <span class="text-danger">*</span></label>
+                        <select name="disposal_type" class="form-select" required>
+                            <option value="scrap">报废</option><option value="transfer">转让</option>
+                            <option value="sell">变卖</option><option value="writeoff">账务核销</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">处置金额</label>
+                        <input type="number" step="0.01" name="disposal_amount" class="form-control" value="0">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">处置原因 <span class="text-danger">*</span></label>
+                        <textarea name="reason" class="form-control" rows="3" required placeholder="请详细说明处置原因..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-danger">提交申请</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

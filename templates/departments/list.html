@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}部门管理{% endblock %}
+{% block page_title %}<i class="bi bi-diagram-3 text-primary"></i> 部门管理{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createModal">
+        <i class="bi bi-plus-lg"></i> 新增部门
+    </button>
+</div>
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body">
+        <table class="table mb-0">
+            <thead><tr><th>部门编码</th><th>部门名称</th><th>上级部门</th><th>办公地点</th></tr></thead>
+            <tbody>
+            {% for d in depts %}
+            <tr>
+                <td class="fw-bold">{{ d.code }}</td>
+                <td>{{ d.name }}</td>
+                <td>{{ d.parent.name if d.parent else '-' }}</td>
+                <td>{{ d.location or '-' }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('dept_create') }}">
+                <div class="modal-header"><h5 class="modal-title"><i class="bi bi-diagram-3"></i> 新增部门</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">部门编码 <span class="text-danger">*</span></label><input type="text" name="code" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label">部门名称 <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label">上级部门</label><select name="parent_id" class="form-select"><option value="">无</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+                    <div class="mb-3"><label class="form-label">办公地点</label><input type="text" name="location" class="form-control"></div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-primary">保存</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

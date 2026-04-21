@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}分类管理{% endblock %}
+{% block page_title %}<i class="bi bi-folder2-open text-primary"></i> 分类管理{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createModal">
+        <i class="bi bi-plus-lg"></i> 新增分类
+    </button>
+</div>
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body">
+        <table class="table mb-0">
+            <thead><tr><th>分类编码</th><th>分类名称</th><th>上级分类</th><th>折旧方法</th><th>折旧年限</th><th>残值率</th></tr></thead>
+            <tbody>
+            {% for c in categories %}
+            <tr>
+                <td class="fw-bold">{{ c.code }}</td>
+                <td>{{ c.name }}</td>
+                <td>{{ c.parent.name if c.parent else '-' }}</td>
+                <td>
+                    {% set m = {'straight_line':'直线法','double_decl':'双倍余额','sum_year':'年数总和'} %}
+                    {{ m.get(c.depr_method, c.depr_method) }}
+                </td>
+                <td>{{ c.depr_years }} 年</td>
+                <td>{{ "%.1f"|format((c.salvage_rate or 0) * 100) }}%</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('category_create') }}">
+                <div class="modal-header"><h5 class="modal-title"><i class="bi bi-folder2-open"></i> 新增分类</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">分类编码 <span class="text-danger">*</span></label><input type="text" name="code" class="form-control" required placeholder="如：0204"></div>
+                    <div class="mb-3"><label class="form-label">分类名称 <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" required></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">折旧方法</label>
+                            <select name="depr_method" class="form-select">
+                                <option value="straight_line">直线法</option>
+                                <option value="double_decl">双倍余额递减法</option>
+                                <option value="sum_year">年数总和法</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">折旧年限</label>
+                            <input type="number" name="depr_years" class="form-control" value="5">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">残值率</label>
+                            <input type="number" step="0.01" name="salvage_rate" class="form-control" value="0.05" min="0" max="0.5">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-primary">保存</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

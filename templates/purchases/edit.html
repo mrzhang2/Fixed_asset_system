@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑' if pr else '新增' }}采购申请{% endblock %}
+{% block page_title %}<i class="bi bi-cart-plus text-primary"></i> {{ '编辑' if pr else '新增' }}采购申请{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);max-width:700px;">
+    <div class="card-body" style="padding:28px 32px;">
+        <form method="post">
+            <div class="mb-3">
+                <label class="form-label">资产名称 <span class="text-danger">*</span></label>
+                <input type="text" name="name" class="form-control" required value="{{ pr.name if pr else '' }}">
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">分类</label>
+                    <select name="category_id" class="form-select">
+                        <option value="">请选择</option>
+                        {% for c in categories %}
+                        <option value="{{ c.id }}" {% if pr and pr.category_id==c.id %}selected{% endif %}>{{ c.code }} {{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">预估价格</label>
+                    <input type="number" step="0.01" name="est_price" class="form-control" value="{{ pr.est_price if pr else '' }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">数量</label>
+                    <input type="number" name="quantity" class="form-control" value="{{ pr.quantity if pr else 1 }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">申请部门 <span class="text-danger">*</span></label>
+                    <select name="dept_id" class="form-select" required>
+                        <option value="">请选择</option>
+                        {% for d in departments %}
+                        <option value="{{ d.id }}" {% if pr and pr.dept_id==d.id %}selected{% endif %}>{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">申购理由 <span class="text-danger">*</span></label>
+                <textarea name="reason" class="form-control" rows="4" required>{{ pr.reason if pr else '' }}</textarea>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg"></i> 提交</button>
+                <a href="{{ url_for('purchase_list') }}" class="btn btn-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

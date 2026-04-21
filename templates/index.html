@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}工作台 - 固定资产管理系统{% endblock %}
+{% block page_title %}<i class="bi bi-grid-1x2 text-primary"></i> 工作台{% endblock %}
+{% block content %}
+<!-- 统计卡片 -->
+<div class="row g-4 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-stat">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div style="width:48px;height:48px;background:#e8f0fe;border-radius:10px;display:flex;align-items:center;justify-content:center;">
+                        <i class="bi bi-box-seam" style="font-size:22px;color:#1e3a5f;"></i>
+                    </div>
+                    <div class="ms-3">
+                        <div class="stat-value">{{ total_count }}</div>
+                        <div class="stat-label">资产总数</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-stat">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div style="width:48px;height:48px;background:#fff3e0;border-radius:10px;display:flex;align-items:center;justify-content:center;">
+                        <i class="bi bi-currency-dollar" style="font-size:22px;color:#e65100;"></i>
+                    </div>
+                    <div class="ms-3">
+                        <div class="stat-value" style="font-size:22px;">¥{{ "%.2f"|format(total_value or 0) }}</div>
+                        <div class="stat-label">资产总原值</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-stat">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div style="width:48px;height:48px;background:#e8f5e9;border-radius:10px;display:flex;align-items:center;justify-content:center;">
+                        <i class="bi bi-graph-down-arrow" style="font-size:22px;color:#2e7d32;"></i>
+                    </div>
+                    <div class="ms-3">
+                        <div class="stat-value" style="font-size:22px;">¥{{ "%.2f"|format(total_net or 0) }}</div>
+                        <div class="stat-label">资产总净值</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-stat">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div style="width:48px;height:48px;background:#fce4ec;border-radius:10px;display:flex;align-items:center;justify-content:center;">
+                        <i class="bi bi-bell" style="font-size:22px;color:#c62828;"></i>
+                    </div>
+                    <div class="ms-3">
+                        <div class="stat-value">{{ pending_tasks + active_alerts }}</div>
+                        <div class="stat-label">待处理事项</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- 左侧 -->
+    <div class="col-lg-8">
+        <!-- 折旧趋势图 -->
+        <div class="card mb-4" style="border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);border:none;">
+            <div class="card-header bg-white border-0" style="padding:16px 20px 8px;">
+                <strong style="font-size:15px;"><i class="bi bi-bar-chart text-primary"></i> 折旧趋势（近12个月）</strong>
+            </div>
+            <div class="card-body" style="padding:8px 20px 20px;">
+                <canvas id="deprChart" height="100"></canvas>
+            </div>
+        </div>
+
+        <!-- 资产状态分布 -->
+        <div class="card" style="border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);border:none;">
+            <div class="card-header bg-white border-0" style="padding:16px 20px 8px;">
+                <strong style="font-size:15px;"><i class="bi bi-pie-chart text-primary"></i> 资产状态分布</strong>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-center">
+                        <div class="w-100">
+                            {% set status_labels = {'stored':'闲置','in_use':'使用中','maintenance':'维保中','scrapped':'已报废','transferred':'已调出'} %}
+                            {% set status_colors = {'stored':'#6c757d','in_use':'#198754','maintenance':'#fd7e14','scrapped':'#dc3545','transferred':'#0dcaf0'} %}
+                            {% for status, count in status_map.items() %}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="d-flex align-items-center">
+                                    <span style="width:10px;height:10px;border-radius:50%;background:{{ status_colors.get(status,'#ccc') }};display:inline-block;margin-right:8px;"></span>
+                                    <span style="font-size:13px;">{{ status_labels.get(status, status) }}</span>
+                                </div>
+                                <span class="badge" style="background:{{ status_colors.get(status,'#ccc') }};font-size:12px;">{{ count }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧 -->
+    <div class="col-lg-4">
+        <!-- 待办事项 -->
+        <div class="card mb-4" style="border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);border:none;">
+            <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center" style="padding:16px 20px 8px;">
+                <strong style="font-size:15px;"><i class="bi bi-list-task text-warning"></i> 待办事项</strong>
+                <span class="badge bg-danger">{{ pending_tasks }}</span>
+            </div>
+            <div class="card-body" style="padding:0 20px 16px;">
+                <div class="d-flex flex-column gap-2">
+                    <a href="{{ url_for('purchase_list') }}?status=pending" class="todo-item d-flex justify-content-between align-items-center p-2 rounded" style="text-decoration:none;background:#f8f9fa;">
+                        <span><i class="bi bi-cart-plus text-primary"></i> 待审批申购单</span>
+                        <span class="badge bg-primary">{{ pending_reqs }}</span>
+                    </a>
+                    <a href="{{ url_for('allocation_list') }}?status=pending" class="todo-item d-flex justify-content-between align-items-center p-2 rounded" style="text-decoration:none;background:#f8f9fa;">
+                        <span><i class="bi bi-arrows-move text-info"></i> 待审批调拨</span>
+                        <span class="badge bg-info">{{ pending_allocs }}</span>
+                    </a>
+                    <a href="{{ url_for('disposal_list') }}?status=pending" class="todo-item d-flex justify-content-between align-items-center p-2 rounded" style="text-decoration:none;background:#f8f9fa;">
+                        <span><i class="bi bi-trash3 text-danger"></i> 待审批报废</span>
+                        <span class="badge bg-danger">{{ pending_disposals }}</span>
+                    </a>
+                    <a href="{{ url_for('alert_list') }}" class="todo-item d-flex justify-content-between align-items-center p-2 rounded" style="text-decoration:none;background:#fff3cd;">
+                        <span><i class="bi bi-bell text-warning"></i> 预警信息</span>
+                        <span class="badge bg-warning text-dark">{{ active_alerts }}</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最近操作 -->
+        <div class="card" style="border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);border:none;">
+            <div class="card-header bg-white border-0" style="padding:16px 20px 8px;">
+                <strong style="font-size:15px;"><i class="bi bi-clock-history text-secondary"></i> 最近操作</strong>
+            </div>
+            <div class="card-body" style="padding:0 20px 12px;">
+                {% for log in recent_logs %}
+                <div class="d-flex align-items-start mb-2 pb-2" style="border-bottom:1px solid #f1f3f5;">
+                    <div style="flex:1;">
+                        <div style="font-size:13px;color:#333;">{{ log.action|upper }}</div>
+                        <div style="font-size:12px;color:#888;">{{ log.detail or '' }}</div>
+                    </div>
+                    <small class="text-muted">{{ log.created_at.strftime('%m-%d %H:%M') }}</small>
+                </div>
+                {% else %}
+                <p class="text-muted text-center" style="padding:20px;font-size:13px;">暂无操作记录</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+{% set depr_labels = monthly_depr|map(attribute=0)|list %}
+{% set depr_values = monthly_depr|map(attribute=1)|list %}
+const deprLabels = {{ depr_labels|tojson }};
+const deprValues = {{ depr_values|tojson }};
+
+new Chart(document.getElementById('deprChart'), {
+    type: 'bar',
+    data: {
+        labels: deprLabels.length ? deprLabels : ['暂无数据'],
+        datasets: [{
+            label: '月折旧额',
+            data: deprValues.length ? deprValues : [0],
+            backgroundColor: 'rgba(13,110,253,0.7)',
+            borderRadius: 4,
+        }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } },
+               scales: { y: { beginAtZero: true } } }
+});
+
+const statusLabels = {{ status_map.keys()|list|tojson }};
+const statusCounts = {{ status_map.values()|list|tojson }};
+const statusColors = ['#6c757d','#198754','#fd7e14','#dc3545','#0dcaf0'];
+new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+        labels: statusLabels,
+        datasets: [{ data: statusCounts.length ? statusCounts : [1],
+                    backgroundColor: statusColors.slice(0, statusLabels.length || 1), }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'right' } } }
+});
+</script>
+{% endblock %}

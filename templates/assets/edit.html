@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑' if asset else '新增' }}资产{% endblock %}
+{% block page_title %}<i class="bi bi-tags text-primary"></i> {{ '编辑' if asset else '新增' }}资产{% endblock %}
+{% block content %}
+<div class="card" style="border:none;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <div class="card-body" style="padding:24px 32px;">
+        <form method="post" enctype="multipart/form-data">
+            <h6 class="text-muted mb-3" style="font-size:13px;text-transform:uppercase;letter-spacing:1px;">基本信息</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label">资产名称 <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control" required value="{{ asset.name if asset else '' }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">资产分类 <span class="text-danger">*</span></label>
+                    <select name="category_id" id="cat_select" class="form-select" required onchange="updateDeprInfo()">
+                        <option value="">请选择</option>
+                        {% for c in categories %}
+                        <option value="{{ c.id }}" {% if asset and asset.category_id==c.id %}selected{% endif %}
+                                data-method="{{ c.depr_method }}" data-years="{{ c.depr_years }}" data-salvage="{{ c.salvage_rate }}">
+                            {{ c.code }} {{ c.name }}（折旧{{ c.depr_years }}年）
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">规格型号</label>
+                    <input type="text" name="spec_model" class="form-control" value="{{ asset.spec_model if asset else '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">计量单位</label>
+                    <input type="text" name="unit" class="form-control" value="{{ asset.unit if asset else '台' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">出厂序列号</label>
+                    <input type="text" name="serial_no" class="form-control" value="{{ asset.serial_no if asset else '' }}">
+                </div>
+            </div>
+
+            <h6 class="text-muted mb-3 mt-4" style="font-size:13px;text-transform:uppercase;letter-spacing:1px;">财务信息</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">购置日期 <span class="text-danger">*</span></label>
+                    <input type="date" name="purchase_date" class="form-control" required
+                           value="{{ asset.purchase_date.strftime('%Y-%m-%d') if asset else today }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">购置价格（含税） <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" name="purchase_price" id="purchase_price" class="form-control" required
+                           value="{{ asset.purchase_price if asset else '' }}" oninput="calcDepr()">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">保修期（月）</label>
+                    <input type="number" name="warranty_months" class="form-control"
+                           value="{{ asset.warranty_months if asset else 0 }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">供应商</label>
+                    <select name="supplier_id" class="form-select">
+                        <option value="">请选择</option>
+                        {% for s in suppliers %}
+                        <option value="{{ s.id }}" {% if asset and asset.supplier_id==s.id %}selected{% endif %}>{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">品牌</label>
+                    <input type="text" name="brand" class="form-control" value="{{ asset.brand if asset else '' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">照片</label>
+                    <input type="file" name="photo" class="form-control" accept="image/*">
+                </div>
+            </div>
+
+            <h6 class="text-muted mb-3 mt-4" style="font-size:13px;text-transform:uppercase;letter-spacing:1px;">使用信息</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">使用部门</label>
+                    <select name="dept_id" class="form-select">
+                        <option value="">请选择</option>
+                        {% for d in departments %}
+                        <option value="{{ d.id }}" {% if asset and asset.dept_id==d.id %}selected{% endif %}>{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">保管人</label>
+                    <select name="custodian_id" class="form-select">
+                        <option value="">请选择</option>
+                        {% for u in users %}
+                        <option value="{{ u.id }}" {% if asset and asset.custodian_id==u.id %}selected{% endif %}>{{ u.realname }}（{{ u.department.name if u.department else '' }}）</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">存放地点</label>
+                    <input type="text" name="location" class="form-control" value="{{ asset.location if asset else '' }}">
+                </div>
+                {% if asset %}
+                <div class="col-md-4">
+                    <label class="form-label">资产状态</label>
+                    <select name="status" class="form-select">
+                        <option value="stored" {% if asset.status=='stored' %}selected{% endif %}>闲置</option>
+                        <option value="in_use" {% if asset.status=='in_use' %}selected{% endif %}>使用中</option>
+                        <option value="maintenance" {% if asset.status=='maintenance' %}selected{% endif %}>维保中</option>
+                        <option value="scrapped" {% if asset.status=='scrapped' %}selected{% endif %}>已报废</option>
+                    </select>
+                </div>
+                {% endif %}
+                <div class="col-12">
+                    <label class="form-label">备注</label>
+                    <textarea name="remark" class="form-control" rows="3">{{ asset.remark if asset else '' }}</textarea>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="bi bi-check-lg"></i> 保存
+                </button>
+                <a href="{{ url_for('asset_list') }}" class="btn btn-secondary px-4">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function calcDepr() {
+    const sel = document.getElementById('cat_select');
+    const opt = sel.options[sel.selectedIndex];
+    const price = parseFloat(document.getElementById('purchase_price').value) || 0;
+    const years = parseInt(opt?.dataset?.years) || 5;
+    const salvage = parseFloat(opt?.dataset?.salvage) || 0.05;
+    const depr = price * (1 - salvage);
+    const monthly = depr / (years * 12);
+    // 折旧计算仅供参考，由后端完成
+}
+function updateDeprInfo() { calcDepr(); }
+</script>
+{% endblock %}
